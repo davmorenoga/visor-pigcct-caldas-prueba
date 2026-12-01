@@ -1,0 +1,60 @@
+name: Sincronizar Capa SIG desde Google Sheets
+
+on:
+  schedule:
+    - cron: '*/30 * * * *' # Ejecuta automáticamente cada 30 minutos
+  workflow_dispatch: # Permite ejecutarlo manualmente con un botón
+
+jobs:
+  actualizar-capa-sig:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Leer CSV de Google Sheets y actualizar JS de qgis2web
+        env:
+          CSV_URL: ${{ secrets.SHEET_CSV_URL }}
+        run: |
+          python3 -c "
+          import csv, json, os, urllib.request
+
+          url = os.environ['CSV_URL']
+          response = urllib.request.urlopen(url)
+          lines = [line.decode('utf-8') for line in response.readlines()]
+          reader = csv.DictReader(lines)
+
+          features = []
+          for row in reader:
+              try:
+                  lat = float(row['Latitud'].replace(',', '.'))
+                  lon = float(row['Longitud'].replace(',', '.'))
+                  features.append({
+                      'type': 'Feature',
+                      'properties': {
+                          'UUID': row.get('UUID', ''),
+                          'Programa': row.get('Programa', ''),
+                          'Municipio': row.get('Municipio', ''),
+                          'Dimension': row.get('Dimension', '')
+                      },
+                      'geometry': {
+                          'type': 'Point',
+                          'coordinates': [lon, lat]
+                      }
+                  })
+              except (ValueError, KeyError, AttributeError):
+                  continue
+
+          geojson = {'type': 'FeatureCollection', 'features': features}
+          
+          # AJUSTA AQUÍ EL NOMBRE DEL ARCHIVO Y DE LA VARIABLE SI SON DISTINTOS:
+          with open('data/proyectos_pigcct_1.js', 'w', encoding='utf-8') as f:
+              f.write('var json_proyectos_pigcct_1 = ' + json.dumps(geojson, ensure_ascii=False) + ';')
+          "
+
+      - name: Publicar cambios en GitHub
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Actualización automática capa SIG" && git push)

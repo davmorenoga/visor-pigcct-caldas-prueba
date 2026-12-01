@@ -2,8 +2,12 @@ name: Sincronizar Capa SIG desde Google Sheets
 
 on:
   schedule:
-    - cron: '*/30 * * * *' # Ejecuta automáticamente cada 30 minutos
-  workflow_dispatch: # Permite ejecutarlo manualmente con un botón
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: actualizar-mapa-sig
+  cancel-in-progress: false
 
 jobs:
   actualizar-capa-sig:
@@ -57,4 +61,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add data/
-          git diff --quiet && git diff --staged --quiet || (git commit -m "Actualización automática capa SIG" && git push)
+          if ! git diff --staged --quiet; then
+            git commit -m "Actualización automática capa SIG"
+            git pull --rebase origin main
+            git push origin main
+          fi

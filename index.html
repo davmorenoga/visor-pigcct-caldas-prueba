@@ -140,15 +140,15 @@
                         <td>' + (feature.properties['UUID'] !== null ? autolinker.link(String(feature.properties['UUID']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
                     </tr>\
                     <tr>\
-                        <td colspan="2"><strong>Programa</strong><br />' + (feature.properties['Programa'] !== null ? autolinker.link(String(feature.properties['Programa']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                        <td colspan="2"><strong>Nombre oficial del programa o iniciativa</strong><br />' + (feature.properties['Nombre oficial del programa o iniciativa'] !== null ? autolinker.link(String(feature.properties['Nombre oficial del programa o iniciativa']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
                     </tr>\
                     <tr>\
-                        <th scope="row">Municipio</th>\
-                        <td>' + (feature.properties['Municipio'] !== null ? autolinker.link(String(feature.properties['Municipio']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                        <th scope="row">Municipios</th>\
+                        <td>' + (feature.properties['Municipios'] !== null ? autolinker.link(String(feature.properties['Municipios']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
                     </tr>\
                     <tr>\
-                        <th scope="row">Dimension</th>\
-                        <td>' + (feature.properties['Dimension'] !== null ? autolinker.link(String(feature.properties['Dimension']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                        <th scope="row">Linea_Estrategica_Consolidada</th>\
+                        <td>' + (feature.properties['Linea_Estrategica_Consolidada'] !== null ? autolinker.link(String(feature.properties['Linea_Estrategica_Consolidada']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
                     </tr>\
                 </table>';
             var content = removeEmptyRowsFromPopupContent(popupContent, feature);

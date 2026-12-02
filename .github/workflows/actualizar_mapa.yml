@@ -7,11 +7,12 @@ on:
 
 concurrency:
   group: actualizar-mapa-sig
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   actualizar-capa-sig:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Descargar repositorio
         uses: actions/checkout@v4
@@ -20,48 +21,48 @@ jobs:
         env:
           CSV_URL: ${{ secrets.SHEET_CSV_URL }}
         run: |
-          python3 - << 'EOF'
+          python3 -c '
           import csv, json, os, urllib.request
 
-          url = os.environ['CSV_URL']
-          response = urllib.request.urlopen(url)
-          lines = [line.decode('utf-8-sig') for line in response.readlines()]
+          url = os.environ["CSV_URL"]
+          response = urllib.request.urlopen(url, timeout=30)
+          lines = [line.decode("utf-8-sig") for line in response.readlines()]
           reader = csv.DictReader(lines)
 
           def normalizar_coord(val_str, es_lat):
-              val = float(val_str.replace(',', '.').strip())
+              val = float(val_str.replace(",", ".").strip())
               while abs(val) > (15 if es_lat else 90):
                   val = val / 10.0
               return round(val, 6)
 
           features = []
           for i, row in enumerate(reader, start=1):
-              clean_row = {k.strip(): (v.strip() if v else '') for k, v in row.items() if k}
+              clean_row = {k.strip(): (v.strip() if v else "") for k, v in row.items() if k}
               try:
-                  lat = normalizar_coord(clean_row['Latitud'], True)
-                  lon = normalizar_coord(clean_row['Longitud'], False)
+                  lat = normalizar_coord(clean_row["Latitud"], True)
+                  lon = normalizar_coord(clean_row["Longitud"], False)
 
                   features.append({
-                      'type': 'Feature',
-                      'properties': {
-                          'UUID': clean_row.get('UUID', f'PIGCCT-{i}'),
-                          'Nombre oficial del programa o iniciativa': clean_row.get('Nombre oficial del programa o iniciativa', ''),
-                          'Municipios': clean_row.get('Municipios', ''),
-                          'Linea_Estrategica_Consolidada': clean_row.get('Linea_Estrategica_Consolidada', '')
+                      "type": "Feature",
+                      "properties": {
+                          "UUID": clean_row.get("UUID", f"PIGCCT-{i}"),
+                          "Nombre oficial del programa o iniciativa": clean_row.get("Nombre oficial del programa o iniciativa", ""),
+                          "Municipios": clean_row.get("Municipios", ""),
+                          "Linea_Estrategica_Consolidada": clean_row.get("Linea_Estrategica_Consolidada", "")
                       },
-                      'geometry': {
-                          'type': 'Point',
-                          'coordinates': [lon, lat]
+                      "geometry": {
+                          "type": "Point",
+                          "coordinates": [lon, lat]
                       }
                   })
               except (ValueError, KeyError, AttributeError):
                   continue
 
-          print(f'Puntos procesados: {len(features)}')
-          geojson = {'type': 'FeatureCollection', 'features': features}
-          with open('data/proyectos_pigcct_1.js', 'w', encoding='utf-8') as f:
-              f.write('var json_proyectos_pigcct_1 = ' + json.dumps(geojson, ensure_ascii=False) + ';')
-          EOF
+          print(f"Puntos procesados: {len(features)}")
+          geojson = {"type": "FeatureCollection", "features": features}
+          with open("data/proyectos_pigcct_1.js", "w", encoding="utf-8") as f:
+              f.write("var json_proyectos_pigcct_1 = " + json.dumps(geojson, ensure_ascii=False) + ";")
+          '
 
       - name: Publicar cambios en GitHub
         run: |
